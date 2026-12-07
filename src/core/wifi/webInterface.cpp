@@ -17,6 +17,7 @@
 #include <esp_heap_caps.h>
 #include <globals.h>
 
+static bool otaBegun = false;
 File uploadFile;
 FS _webFS = LittleFS;
 // WiFi as a Client
@@ -587,11 +588,13 @@ void configureWebServer() {
     server->on(
         "/ota", HTTP_POST,
         [](AsyncWebServerRequest *request) {
-            bool ok = !Update.hasError();
-            AsyncWebServerResponse *response =
-                request->beginResponse(ok ? 200 : 500, "text/plain", ok ? "OTA OK, rebooting" : "OTA FAILED");
+            bool ok = otaBegun && !Update.hasError();
+            String msg =
+                ok ? String("OTA OK, rebooting") : (String("OTA FAILED: ") + Update.errorString() + String(otaBegun ? " (write)" : " (begin/auth)"));
+            AsyncWebServerResponse *response = request->beginResponse(ok ? 200 : 500, "text/plain", msg);
             response->addHeader("Connection", "close");
             request->send(response);
+            otaBegun = false;
             if (ok) {
                 delay(600);
                 ESP.restart();
@@ -599,11 +602,12 @@ void configureWebServer() {
         },
         [](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
             if (!index) {
+                otaBegun = false;
                 if (!checkUserWebAuth(request, true)) return;
-                Update.begin(UPDATE_SIZE_UNKNOWN);
+                otaBegun = Update.begin(UPDATE_SIZE_UNKNOWN);
             }
-            if (len && !Update.hasError()) Update.write(data, len);
-            if (final) Update.end(true);
+            if (otaBegun && len && !Update.hasError()) Update.write(data, len);
+            if (final && otaBegun) Update.end(true);
         }
     );
 
