@@ -1163,6 +1163,14 @@ void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
         bruceConfig.bgColor
     );
     tft.drawString(title, BORDER_PAD_X, STATUS_BAR_HEIGHT);
+    // position counter + accent rule under the title (BRUCE_UI_PILL)
+    tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
+    tft.drawRightString(
+        String(index + 1) + "/" + String(menuSize), tftWidth - BORDER_OFFSET_FROM_SCREEN_EDGE - 4, STATUS_BAR_HEIGHT, SMOOTH_FONT
+    );
+    tft.drawFastHLine(
+        BORDER_PAD_X, STATUS_BAR_HEIGHT + LH * FP + 1, tftWidth - 2 * BORDER_PAD_X, getColorVariation(bruceConfig.priColor)
+    );
 
     int selectedTextSize = options[index].label.length() <= tftWidth / (LW * FG) - 1 ? FG : FM;
     int selectedTextH = selectedTextSize * LH;
@@ -1208,9 +1216,8 @@ void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
         tft.drawCentreString(options[idx].label, tftWidth / 2, y, SMOOTH_FONT);
     }
 
-    // Selected item
+    // Selected item - accent pill with inverted text (BRUCE_UI_PILL)
     tft.setTextSize(selectedTextSize);
-    tft.setTextColor(options[index].enabled ? bruceConfig.priColor : TFT_DARKGREY);
     tft.fillRect(
         BORDER_OFFSET_FROM_SCREEN_EDGE + 1,
         middle - rowClearH / 2,
@@ -1218,13 +1225,24 @@ void drawSubmenu(int index, std::vector<Option> &options, const char *title) {
         rowClearH,
         bruceConfig.bgColor
     );
-    tft.drawCentreString(options[index].label, tftWidth / 2, middle - selectedTextH / 2, SMOOTH_FONT);
-    tft.drawFastHLine(
-        tftWidth / 2 - strlen(options[index].label.c_str()) * selectedTextSize * LW / 2,
-        middle + selectedTextH / 2 + 1,
-        strlen(options[index].label.c_str()) * selectedTextSize * LW,
-        bruceConfig.priColor
-    );
+    {
+        int labelW = (int)strlen(options[index].label.c_str()) * selectedTextSize * LW;
+        int pillW = labelW + 26;
+        int pillMax = tftWidth - 2 * (BORDER_OFFSET_FROM_SCREEN_EDGE + 4);
+        if (pillW > pillMax) pillW = pillMax;
+        int pillH = selectedTextH + 8;
+        if (pillH > rowClearH) pillH = rowClearH;
+        int pillX = (tftWidth - pillW) / 2;
+        int pillY = middle - pillH / 2;
+        if (options[index].enabled) {
+            tft.fillRoundRect(pillX, pillY, pillW, pillH, pillH / 2, bruceConfig.priColor);
+            tft.setTextColor(bruceConfig.bgColor, bruceConfig.priColor);
+        } else {
+            tft.drawRoundRect(pillX, pillY, pillW, pillH, pillH / 2, TFT_DARKGREY);
+            tft.setTextColor(TFT_DARKGREY, bruceConfig.bgColor);
+        }
+        tft.drawCentreString(options[index].label, tftWidth / 2, middle - selectedTextH / 2, SMOOTH_FONT);
+    }
 
     tft.setTextSize(FM);
     for (int k = 1; k <= neighbors; k++) {
