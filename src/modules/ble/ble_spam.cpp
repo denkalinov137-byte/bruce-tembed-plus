@@ -31,6 +31,7 @@
 #include "ble_spam.h"
 #include "ble_p4_compat.h"
 #include "core/display.h"
+#include "core/radio_stats.h"
 #include "core/mykeyboard.h"
 #include "core/radio_mem.h"
 #include "core/sd_functions.h"
@@ -1686,6 +1687,7 @@ bleSpamSendTick(BleSpamRunState &state, const BleSpamConfig &config, const BleSp
         pAdvertising->setAdvertisementData(*advertisementData);
         pAdvertising->setScanResponseData(emptyScanResponse);
         pAdvertising->start();
+        statBleAdverts++;
 
         state.adv_active = true;
         state.adv_stop_ms = now + config.adv_ms;
