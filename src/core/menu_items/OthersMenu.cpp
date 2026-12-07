@@ -1,6 +1,7 @@
 #include "OthersMenu.h"
 
 #include "core/display.h"
+#include "modules/ai/ai_chat.h"
 #include "core/radio_stats.h"
 #include "core/utils.h"
 #include "modules/badusb_ble/ducky_typer.h"
@@ -17,6 +18,7 @@ void OthersMenu::optionsMenu() {
     options = {
         {"QRCodes",      qrcode_menu                  },
         {"Megalodon",    shark_setup                  },
+        {"AI Chat",      ai_chat_app                  },
         {"Radio Stats",  [this]() {
             String d = "Deauth frames: " + String((uint32_t)statDeauthFrames);
             String b = "BLE adverts: " + String((uint32_t)statBleAdverts);
