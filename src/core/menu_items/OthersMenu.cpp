@@ -1,6 +1,7 @@
 #include "OthersMenu.h"
 
 #include "core/display.h"
+#include "core/radio_stats.h"
 #include "core/utils.h"
 #include "modules/badusb_ble/ducky_typer.h"
 #include "modules/bjs_interpreter/interpreter.h"
@@ -16,6 +17,16 @@ void OthersMenu::optionsMenu() {
     options = {
         {"QRCodes",      qrcode_menu                  },
         {"Megalodon",    shark_setup                  },
+        {"Radio Stats",  [this]() {
+            String d = "Deauth frames: " + String((uint32_t)statDeauthFrames);
+            String b = "BLE adverts: " + String((uint32_t)statBleAdverts);
+            std::vector<Option> statsOpts = {
+                {d, []() {}},
+                {b, []() {}},
+                {"Reset", []() { statDeauthFrames = 0; statBleAdverts = 0; }},
+            };
+            loopOptions(statsOpts, MENU_TYPE_SUBMENU, "Statistics");
+        }                 },
 
 #if defined(HAS_MICROPHONE)
         {"Microphone",   [this]() { micMenu(); }      }, //@deveclipse
