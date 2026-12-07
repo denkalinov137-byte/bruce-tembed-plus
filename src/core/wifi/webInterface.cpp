@@ -11,6 +11,7 @@
 #include "esp_task_wdt.h"
 #include "webFiles.h"
 #include <MD5Builder.h>
+#include <Update.h>
 #include <cstddef>
 #include <esp32-hal-psram.h>
 #include <esp_heap_caps.h>
@@ -582,6 +583,30 @@ void configureWebServer() {
     });
 
     // List files
+    // BRUCE_OTA: POST a merged .bin here to replace the firmware over Wi-Fi.
+    server->on(
+        "/ota", HTTP_POST,
+        [](AsyncWebServerRequest *request) {
+            bool ok = !Update.hasError();
+            AsyncWebServerResponse *response =
+                request->beginResponse(ok ? 200 : 500, "text/plain", ok ? "OTA OK, rebooting" : "OTA FAILED");
+            response->addHeader("Connection", "close");
+            request->send(response);
+            if (ok) {
+                delay(600);
+                ESP.restart();
+            }
+        },
+        [](AsyncWebServerRequest *request, String filename, size_t index, uint8_t *data, size_t len, bool final) {
+            if (!index) {
+                if (!checkUserWebAuth(request, true)) return;
+                Update.begin(UPDATE_SIZE_UNKNOWN);
+            }
+            if (len && !Update.hasError()) Update.write(data, len);
+            if (final) Update.end(true);
+        }
+    );
+
     server->on("/listfiles", HTTP_GET, [](AsyncWebServerRequest *request) {
         if (checkUserWebAuth(request)) {
             String folder = "/";
