@@ -3,6 +3,7 @@
 #include "core/display.h"
 #include "core/mykeyboard.h"
 #include "core/net_utils.h"
+#include "core/radio_stats.h"
 #include "core/utils.h"
 #include "core/wifi/webInterface.h"
 #include "core/wifi/wifi_common.h"
@@ -328,6 +329,7 @@ bool initializeDeauthMode(int channel, WiFiState &savedState) {
 void sendDeauthFrames(const uint8_t *frame, int size) {
     for (int i = 0; i < 3; i++) {
         wifiRawTx(WIFI_IF_AP, frame, size);
+        statDeauthFrames++;
         vTaskDelay(pdMS_TO_TICKS(1));
     }
 }
