@@ -7,6 +7,7 @@
 #include "ai_chat.h"
 
 #include <ArduinoJson.h>
+#include <WiFi.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
 #include <globals.h>
