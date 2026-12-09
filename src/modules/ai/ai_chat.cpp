@@ -8,7 +8,6 @@
 
 #include <ArduinoJson.h>
 #include <HTTPClient.h>
-#include <WiFi.h>
 #include <WiFiClientSecure.h>
 #include <globals.h>
 
@@ -233,6 +232,22 @@ static String ai_request(const String &question, String &errorOut) {
     return answer;
 }
 
+// ---------------------------------------------------------------- async request
+
+static volatile bool aiRunning = false;
+static volatile bool aiFinished = false;
+static String aiQuestion, aiAnswer, aiError;
+
+static void ai_task(void *arg) {
+    String err;
+    String ans = ai_request(aiQuestion, err);
+    aiAnswer = ans;
+    aiError = err;
+    aiFinished = true;
+    aiRunning = false;
+    vTaskDelete(NULL);
+}
+
 // ---------------------------------------------------------------- app
 
 void ai_chat_app() {
@@ -261,8 +276,38 @@ void ai_chat_app() {
         tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
         tft.drawString("thinking...", 4, 16);
 
-        String error;
-        String answer = ai_request(q, error);
+        aiQuestion = q;
+        aiAnswer = "";
+        aiError = "";
+        aiFinished = false;
+        aiRunning = true;
+        if (xTaskCreate(ai_task, "ai_req", 12288, NULL, 1, NULL) != pdPASS) {
+            aiRunning = false;
+            ai_show_text("Cannot start request task (out of memory).", "AI / error");
+            continue;
+        }
+
+        // Живой экран: главный цикл не блокируется, пока идёт TLS-рукопожатие.
+        unsigned long started = millis();
+        while (!aiFinished) {
+            tft.fillRect(0, 0, tftWidth, tftHeight, bruceConfig.bgColor);
+            tft.setTextSize(1);
+            tft.setTextColor(bruceConfig.priColor, bruceConfig.bgColor);
+            tft.drawString("AI", 4, 2);
+            tft.setTextColor(bruceConfig.secColor, bruceConfig.bgColor);
+            tft.drawString("thinking... " + String((millis() - started) / 1000) + "s", 4, 16);
+            tft.drawString("ESC = cancel", 4, 30);
+            if (EscPress) {
+                EscPress = false;
+                break;
+            }
+            delay(200);
+        }
+
+        if (!aiFinished) continue; // отменили, задача доработает сама
+
+        String error = aiError;
+        String answer = aiAnswer;
         if (answer.isEmpty()) {
             ai_show_text(error.isEmpty() ? String("unknown error") : error, "AI / error");
             continue;
